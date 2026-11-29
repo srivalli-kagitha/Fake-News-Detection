@@ -9,6 +9,7 @@ Grad-CAM explains our CLIP model.
 import base64
 import io
 import json
+import threading
 
 import numpy as np
 import torch
@@ -18,6 +19,8 @@ from transformers import AutoConfig, CLIPImageProcessor, CLIPVisionModelWithProj
 
 from ..config import get_settings, resolve_local
 from .common import Lazy, ModelNotReadyError, get_device, hf_path
+
+_gradcam_lock = threading.Lock()
 
 FAKE_NAMES = {"fake", "ai", "ai-generated", "ai_generated", "synthetic", "manipulated", "generated"}
 
@@ -132,7 +135,8 @@ class ImageDetector:
     @torch.inference_mode()
     def predict(self, image: Image.Image) -> dict:
         tensor, _ = self._prepare(image)
-        probs = torch.softmax(self.model(tensor).float(), dim=-1)[0].cpu().numpy()
+        with _gradcam_lock:
+            probs = torch.softmax(self.model(tensor).float(), dim=-1)[0].cpu().numpy()
         return self._result(probs, image)
 
     def predict_with_gradcam(self, image: Image.Image) -> dict:
@@ -141,7 +145,7 @@ class ImageDetector:
         from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 
         tensor, rgb = self._prepare(image)
-        with torch.no_grad():
+        with torch.no_grad(), _gradcam_lock:
             probs = torch.softmax(self.model(tensor).float(), dim=-1)[0].cpu().numpy()
         result = self._result(probs, image)
         target_idx = self.fake_index if result["fake_probability"] >= 0.5 else 1 - self.fake_index
@@ -153,8 +157,11 @@ class ImageDetector:
             return t.reshape(t.size(0), grid, grid, t.size(2)).permute(0, 3, 1, 2)
 
         target_layer = self.model.clip.vision_model.encoder.layers[-1].layer_norm1
-        with GradCAM(model=self.model, target_layers=[target_layer], reshape_transform=reshape_transform) as cam:
-            heatmap = cam(input_tensor=tensor, targets=[ClassifierOutputTarget(target_idx)])[0]
+        # Grad-CAM hooks the shared model; other requests running predict() at the same time would
+        # trigger the hooks too, so heatmaps are made one at a time and predict() waits for them.
+        with _gradcam_lock:
+            with GradCAM(model=self.model, target_layers=[target_layer], reshape_transform=reshape_transform) as cam:
+                heatmap = cam(input_tensor=tensor, targets=[ClassifierOutputTarget(target_idx)])[0]
         overlay = show_cam_on_image(rgb, heatmap, use_rgb=True)
 
         result["explanation"] = {

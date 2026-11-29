@@ -21,6 +21,25 @@ export function setKept(key, value) {
   listeners.get(key)?.forEach((fn) => fn(next));
 }
 
+// Run tokens: each new check on a page (or a report opened from History) gets a new number, and a
+// check that finishes after that only writes its result if its number is still the current one.
+const runs = new Map();
+export function startRun(page) {
+  const id = (runs.get(page) || 0) + 1;
+  runs.set(page, id);
+  return id;
+}
+export const isCurrentRun = (page, id) => runs.get(page) === id;
+
+// A check handed over from the Start page runs once per navigation, even when React (StrictMode in
+// development) mounts the page twice.
+const arrivals = new Set();
+export function firstArrival(locationKey) {
+  if (arrivals.has(locationKey)) return false;
+  arrivals.add(locationKey);
+  return true;
+}
+
 // Like useState, but kept across page switches as described above.
 export function useKept(key, initial) {
   const [value, setValue] = useState(() => (memory.has(key) ? memory.get(key) : initial));

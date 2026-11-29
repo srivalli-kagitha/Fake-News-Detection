@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { batchImages, batchText, downloadUrl, errorMessage } from "../api.js";
 import Dropzone from "../components/Dropzone.jsx";
 import { Chip, ErrorNote, LanguagePicker, PageHeader, Switch, Working } from "../components/ui.jsx";
-import { useKept } from "../lib/store.js";
+import { isCurrentRun, startRun, useKept } from "../lib/store.js";
 import { TONE_BAR, anyVerdict, pct } from "../lib/verdicts.js";
 
 function Results({ result }) {
@@ -77,27 +76,29 @@ function Results({ result }) {
 }
 
 export default function BatchCheck() {
-  const [csv, setCsv] = useState(null);
-  const [language, setLanguage] = useState("auto");
-  const [verify, setVerify] = useState(false);
-  const [images, setImages] = useState([]);
+  const [csv, setCsv] = useKept("batch.csv", null);
+  const [language, setLanguage] = useKept("batch.language", "auto");
+  const [verify, setVerify] = useKept("batch.verify", false);
+  const [images, setImages] = useKept("batch.images", []);
   const [startedAt, setStartedAt] = useKept("batch.startedAt", 0);
   const [loading, setLoading] = useKept("batch.loading", "");
   const [error, setError] = useKept("batch.error", "");
   const [result, setResult] = useKept("batch.result", null);
 
   async function run(kind) {
+    const runId = startRun("batch");
+    const current = () => isCurrentRun("batch", runId);
     setLoading(kind);
     setStartedAt(Date.now());
     setError("");
     setResult(null);
     try {
       const data = kind === "text" ? await batchText(csv, language, verify) : await batchImages(images);
-      setResult({ ...data, kind });
+      if (current()) setResult({ ...data, kind });
     } catch (err) {
-      setError(errorMessage(err));
+      if (current()) setError(errorMessage(err));
     } finally {
-      setLoading("");
+      if (current()) setLoading("");
     }
   }
 

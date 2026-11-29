@@ -2,6 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -53,6 +54,11 @@ class Settings(BaseSettings):
     evidence_min_similarity: float = 0.45
     max_batch_rows: int = 500
     device: str = "auto"
+
+    @field_validator("llm_provider", "support_verifier", "explain_method", "device", mode="before")
+    @classmethod
+    def _lowercase(cls, value):  # "Groq" or "CPU" in .env should work too
+        return value.strip().lower() if isinstance(value, str) else value
 
     @property
     def outputs_dir(self) -> Path:

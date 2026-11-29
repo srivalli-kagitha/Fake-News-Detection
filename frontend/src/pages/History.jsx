@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { clearHistory, deleteHistory, errorMessage, getHistory, getHistoryItem } from "../api.js";
-import { setKept } from "../lib/store.js";
+import { setKept, startRun } from "../lib/store.js";
 import { Chip, ErrorNote, PageHeader } from "../components/ui.jsx";
 import { anyVerdict, pct } from "../lib/verdicts.js";
 
@@ -26,30 +26,48 @@ function when(iso) {
   return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+// The opened report replaces whatever that page shows, including a check still running there.
+function takeOver(page) {
+  startRun(page);
+  setKept(`${page}.loading`, page === "batch" ? "" : false);
+  setKept(`${page}.error`, "");
+  if (page === "text") {
+    setKept("text.explaining", false);
+    setKept("text.explainError", "");
+  }
+}
+
 // Where each kind of check is shown, and how its saved report is put back on that page.
 const OPEN = {
   text: (rec, r) => {
+    takeOver("text");
     setKept("text.input", rec.details.input);
     setKept("text.language", rec.language || "auto");
     setKept("text.result", { ...r, id: rec.id, checkedText: rec.details.input });
+    setKept("text.images", []);
+    setKept("text.imageChecks", null);
     return "/text";
   },
   claims: (rec, r) => {
+    takeOver("claims");
     setKept("claims.input", rec.details.input);
     setKept("claims.language", rec.language || "auto");
     setKept("claims.result", { ...r, id: rec.id, checkedText: rec.details.input });
     return "/claims";
   },
   image: (rec, r) => {
+    takeOver("image");
     setKept("image.file", null);
     setKept("image.result", { ...r, id: rec.id });
     return "/image";
   },
   batch_text: (rec, r) => {
+    takeOver("batch");
     setKept("batch.result", { ...r, kind: "text" });
     return "/batch";
   },
   batch_image: (rec, r) => {
+    takeOver("batch");
     setKept("batch.result", { ...r, kind: "image" });
     return "/batch";
   },
@@ -98,7 +116,12 @@ export default function History() {
               <button
                 className="btn-quiet border-fake/40 text-fake"
                 onClick={async () => {
-                  await clearHistory();
+                  setError("");
+                  try {
+                    await clearHistory();
+                  } catch (e) {
+                    setError(errorMessage(e));
+                  }
                   setConfirming(false);
                   load();
                 }}
@@ -189,7 +212,12 @@ export default function History() {
                           className="t-small text-graphite hover:text-fake"
                           onClick={async (e) => {
                             e.stopPropagation();
-                            await deleteHistory(it.id);
+                            setError("");
+                            try {
+                              await deleteHistory(it.id);
+                            } catch (err) {
+                              setError(errorMessage(err));
+                            }
                             load();
                           }}
                         >

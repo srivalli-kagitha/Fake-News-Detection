@@ -4,7 +4,7 @@ import { ClaimsList, ClaimsSummary } from "../components/ClaimsReport.jsx";
 import MarkedText, { tokensFromText } from "../components/MarkedText.jsx";
 import { EmptyReport, ErrorNote, LanguagePicker, PageHeader, ReportActions, Working } from "../components/ui.jsx";
 import { SAMPLES } from "../lib/samples.js";
-import { useKept } from "../lib/store.js";
+import { isCurrentRun, startRun, useKept } from "../lib/store.js";
 
 const CHECK_STEPS = [
   [0, "Reading the text and finding the factual claims"],
@@ -26,18 +26,21 @@ export default function ClaimCheck() {
 
   async function run(e) {
     e?.preventDefault();
+    const runId = startRun("claims");
+    const current = () => isCurrentRun("claims", runId);
     setLoading(true);
     setStartedAt(Date.now());
     setError("");
     setResult(null);
     try {
       const data = await verifyClaims({ text, language });
+      if (!current()) return;
       setResult({ ...data, checkedText: text });
       if (window.innerWidth < 1024) report.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
-      setError(errorMessage(err));
+      if (current()) setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }
 

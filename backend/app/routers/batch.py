@@ -15,11 +15,28 @@ from ..services.claim_verifier import verify_text
 from ..services.image_detector import get_image_detector
 from ..services.language import resolve_language
 from ..services.text_classifier import get_text_classifier
-from .image import read_image
+from .image import MAX_IMAGE_BYTES, read_image
 
 router = APIRouter(tags=["batch"])
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+MAX_CSV_BYTES = 50 * 1024 * 1024
+MAX_ZIP_BYTES = 500 * 1024 * 1024  # the upload itself
+MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024  # all images inside, after decompression
+
+
+def _read_upload(upload: UploadFile, limit: int, what: str) -> bytes:
+    data = upload.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"{upload.filename or what} is larger than {limit // (1024 * 1024)} MB.")
+    return data
+
+
+def _safe_cell(value):
+    """Text from uploads goes into a CSV people open in Excel: stop cells being run as formulas."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 TEXT_COLUMN_NAMES = ("text", "news", "content", "article", "title", "headline")
 
 
@@ -36,6 +53,7 @@ def _read_csv(data: bytes) -> pd.DataFrame:
 
 def _save_output(df: pd.DataFrame, prefix: str) -> str:
     job_id = f"{prefix}_{uuid.uuid4().hex[:10]}"
+    df = df.map(_safe_cell) if hasattr(df, "map") else df.applymap(_safe_cell)
     df.to_csv(get_settings().outputs_dir / f"{job_id}.csv", index=False, encoding="utf-8-sig")
     return job_id
 
@@ -43,7 +61,7 @@ def _save_output(df: pd.DataFrame, prefix: str) -> str:
 @router.post("/batch/text")
 def batch_text(file: UploadFile = File(...), language: str = Form("auto"), verify_claims: bool = Form(False)):
     settings = get_settings()
-    df = _read_csv(file.file.read())
+    df = _read_csv(_read_upload(file, MAX_CSV_BYTES, "CSV file"))
     column = next((c for c in df.columns if str(c).strip().lower() in TEXT_COLUMN_NAMES), None)
     if column is None:
         raise HTTPException(400, f"CSV needs a column named one of: {', '.join(TEXT_COLUMN_NAMES)}.")
@@ -96,28 +114,41 @@ def batch_text(file: UploadFile = File(...), language: str = Form("auto"), verif
 @router.post("/batch/images")
 def batch_images(files: list[UploadFile] = File(...)):
     settings = get_settings()
-    images: list[tuple[str, bytes]] = []
+    images: list[tuple[str, bytes | str]] = []  # (name, image bytes, or why it was skipped)
+    unzipped = 0
     for upload in files:
-        data = upload.file.read()
+        if len(images) >= settings.max_batch_rows:
+            break
         name = upload.filename or "upload"
         if name.lower().endswith(".zip"):
+            data = _read_upload(upload, MAX_ZIP_BYTES, "ZIP file")
             try:
                 with zipfile.ZipFile(io.BytesIO(data)) as zf:
                     for info in zf.infolist():
+                        if len(images) >= settings.max_batch_rows:
+                            break
                         path = PurePosixPath(info.filename)
                         if (
-                            not info.is_dir()
-                            and path.suffix.lower() in IMAGE_EXTENSIONS
-                            and not path.name.startswith(".")
-                            and "__MACOSX" not in path.parts
+                            info.is_dir()
+                            or path.suffix.lower() not in IMAGE_EXTENSIONS
+                            or path.name.startswith(".")
+                            or "__MACOSX" in path.parts
                         ):
-                            images.append((info.filename, zf.read(info)))
-            except zipfile.BadZipFile:
+                            continue
+                        # Sizes are checked before decompressing, so a small "ZIP bomb" cannot fill the memory.
+                        if info.file_size > MAX_IMAGE_BYTES:
+                            images.append((info.filename, "larger than 15 MB"))
+                            continue
+                        unzipped += info.file_size
+                        if unzipped > MAX_UNZIPPED_BYTES:
+                            raise HTTPException(413, f"The images in {name} add up to more than 1 GB.")
+                        images.append((info.filename, zf.read(info)))
+            except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError):
                 raise HTTPException(400, f"{name} is not a valid ZIP file.")
         else:
-            images.append((name, data))
+            data = upload.file.read(MAX_IMAGE_BYTES + 1)
+            images.append((name, data if len(data) <= MAX_IMAGE_BYTES else "larger than 15 MB"))
 
-    images = images[: settings.max_batch_rows]
     if not images:
         raise HTTPException(400, "No images found. Upload .jpg/.png/.webp files or a ZIP containing them.")
 
@@ -125,6 +156,8 @@ def batch_images(files: list[UploadFile] = File(...)):
     rows = []
     for i, (name, data) in enumerate(images):
         try:
+            if isinstance(data, str):
+                raise HTTPException(413, f"{name} is {data}.")
             pred = detector.predict(read_image(data, name))
             rows.append(
                 {
@@ -135,9 +168,10 @@ def batch_images(files: list[UploadFile] = File(...)):
                     "fake_probability": round(pred["fake_probability"], 4),
                 }
             )
-        except HTTPException as exc:
+        except Exception as exc:  # one bad file must not throw away the results of the others
+            detail = exc.detail if isinstance(exc, HTTPException) else f"could not be checked ({type(exc).__name__})"
             rows.append({"row": i + 1, "filename": name, "prediction": "Error", "confidence": None,
-                         "fake_probability": None, "error": exc.detail})
+                         "fake_probability": None, "error": detail})
 
     out = pd.DataFrame(rows)
     job_id = _save_output(out, "images")

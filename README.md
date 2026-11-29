@@ -4,6 +4,7 @@
 
 - Fake / Real news classification for **English** (DeBERTa-v3-large) and **Telugu** (IndicBERT v2 / mmBERT)
 - **Real vs AI-generated / manipulated** image detection (CLIP ViT-L/14 + trained head, averaged with a Swin-V2 detector for recent generators)
+- **Images pasted with news text** (screenshots, copied images, or pictures inside a copied web article) are checked for AI generation alongside the text
 - **Explainable AI**: word highlights for text (occlusion; LIME optional), Grad-CAM heatmaps for images
 - **Claim-level fact checking with live evidence**: an LLM (gpt-oss-120b via Groq, or a local Ollama model) searches Wikipedia, the web, Google News and fact-checks, then labels each claim *Support*, *Contradiction* or *Unknown* with a reason and cited sources. Without an LLM, a contradiction-aware NLI pipeline is used
 - **Batch processing**: a CSV of news or a ZIP of images, with results downloadable as CSV
@@ -177,7 +178,8 @@ LLM_PROVIDER=groq
 GROQ_API_KEY=paste-your-key-here
 ```
 
-The free tier allows 1,000 requests a day (about 500 claims) and resets daily. For each claim the LLM
+The free tier allows about 80 claims a day (each claim uses two requests and about 2,500 of the 200,000
+daily tokens) and resets daily. For each claim the LLM
 writes search queries, the backend searches Wikipedia, the web (Yahoo / DuckDuckGo / Mojeek),
 Google News, published fact-checks and the local corpus, multilingual-E5 keeps the 10 most relevant
 passages, and the LLM gives the verdict, a one-line reason and the passages it relied on

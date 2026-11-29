@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.9371,
+  "precision": 0.9367,
+  "recall": 0.9376,
+  "f1": 0.9371,
+  "roc_auc": 0.9839,
+  "model": "openai/clip-vit-large-patch14",
+  "test_images": 10000
+}

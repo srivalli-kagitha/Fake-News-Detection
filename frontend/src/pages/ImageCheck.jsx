@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { analyzeImage, errorMessage } from "../api.js";
-import CompareSlider from "../components/CompareSlider.jsx";
 import Dropzone from "../components/Dropzone.jsx";
+import ImageReport from "../components/ImageReport.jsx";
 import { EmptyReport, ErrorNote, PageHeader, ReportActions, Switch, Working } from "../components/ui.jsx";
-import { useKept } from "../lib/store.js";
-import VerdictScale from "../components/VerdictScale.jsx";
-import { imageVerdict } from "../lib/verdicts.js";
+import { firstArrival, isCurrentRun, startRun, useKept } from "../lib/store.js";
 
 export default function ImageCheck() {
   const location = useLocation();
@@ -27,22 +25,26 @@ export default function ImageCheck() {
   }, [file, result?.thumbnail]);
 
   async function run(input = file) {
+    const runId = startRun("image");
+    const current = () => isCurrentRun("image", runId);
     setLoading(true);
     setStartedAt(Date.now());
     setError("");
     setResult(null);
     try {
-      setResult(await analyzeImage(input, explain));
+      const data = await analyzeImage(input, explain);
+      if (!current()) return;
+      setResult(data);
       if (window.innerWidth < 1024) report.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
-      setError(errorMessage(err));
+      if (current()) setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (location.state?.run && location.state?.file) {
+    if (location.state?.run && location.state?.file && firstArrival(location.key)) {
       setFile(location.state.file);
       run(location.state.file);
       window.history.replaceState({}, "");
@@ -69,7 +71,7 @@ export default function ImageCheck() {
             accept="image/*"
             onFiles={(files) => {
               const f = files.find((x) => x.type.startsWith("image/"));
-              if (f) {
+              if (f && !loading) { // replacing the image mid-check would show the old image's verdict
                 setFile(f);
                 setResult(null);
                 setError("");
@@ -120,42 +122,17 @@ export default function ImageCheck() {
           )}
           {result && (
             <>
-              <div className="sheet p-6">
-                <VerdictScale
-                  verdict={imageVerdict(result.label)}
-                  fakeProbability={result.fake_probability}
-                  confidence={result.confidence}
-                  leftLabel="Real photo"
-                  rightLabel="AI-generated"
-                />
-                {result.detectors?.modern !== undefined && (
-                  <p className="t-small mt-4 text-graphite">
-                    Average of two detectors. Chance it is AI-generated: our CLIP model{" "}
-                    {Math.round(result.detectors.clip_cifake * 100)}%, modern-image detector{" "}
-                    {Math.round(result.detectors.modern * 100)}%.
-                  </p>
-                )}
-                <div className="mt-5 flex justify-end">
+              <ImageReport
+                result={result}
+                actions={
                   <ReportActions
                     onReset={() => {
                       setResult(null);
                       setFile(null);
                     }}
                   />
-                </div>
-              </div>
-              {result.explanation && (
-                <div className="sheet p-6">
-                  <h2 className="t-h2">Where the model looked</h2>
-                  <p className="t-small mt-1 mb-5 max-w-[62ch] text-graphite">
-                    Drag across the image. Warm areas influenced the “{imageVerdict(result.explanation.explained_label).title.toLowerCase()}” decision most. The image is
-                    cropped to the 224 × 224 square the model sees.
-                  </p>
-                  <div className="mx-auto max-w-md">
-                    <CompareSlider before={result.explanation.original} after={result.explanation.overlay} label="Heatmap" />
-                  </div>
-                </div>
-              )}
+                }
+              />
               <p className="t-small max-w-[62ch] text-graphite">
                 Trained on CIFAKE, which uses Stable Diffusion images. Images from other generators, or heavily compressed
                 photos, can be misjudged.

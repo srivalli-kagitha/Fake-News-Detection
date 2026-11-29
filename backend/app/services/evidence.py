@@ -156,7 +156,8 @@ def _fact_checks(claim: str, language: str, limit: int, key: str) -> tuple:
         )
         resp.raise_for_status()
     except requests.RequestException as exc:
-        logger.warning("Fact Check API request failed: %s", exc)
+        status = getattr(exc.response, "status_code", None)  # not str(exc): it contains the URL with the API key
+        logger.warning("Fact Check API request failed: %s", status or type(exc).__name__)
         raise RuntimeError("fact check failed") from exc  # not cached, so the next check retries
 
     evidence = []

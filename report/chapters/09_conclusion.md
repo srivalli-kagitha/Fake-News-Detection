@@ -14,12 +14,12 @@ The interface puts all of this in one report: the verdict in plain words, the in
 
 ## Limitations
 
-- **Outside services.** The best claim checks need the internet, the search engines and a language-model API. The free Groq tier allows about 500 claims a day; offline, the NLI method with the 40-passage corpus decides far fewer claims.
+- **Outside services.** The best claim checks need the internet, the search engines and a language-model API. The free Groq tier allows about 80 claims a day; offline, the NLI method with the 40-passage corpus decides far fewer claims.
 - **Small live test.** The 41 test sentences were written by the team, and the language model may know many of the facts from training. The citations let a reader check each answer, but a larger, independent test set such as AVeriTeC is needed.
 - **Unknown claims in the fusion.** A claim with no evidence counts as zero in the credibility score, so an article with two refuted claims and one unverifiable one can still come out as "Likely real" (Section 8.6).
 - **Translated Telugu data.** The Telugu model was trained on machine-translated United States news. It has not been tested on native Telugu news, whose topics, names and style differ.
 - **Remaining source bias.** Even after cleaning, a TF-IDF model scores 96.2% on WELFake, so part of the classifiers' accuracy still comes from the style of the sources. The very high English score should be read with this in mind.
-- **Images from new generators.** Even with two detectors, 7 of 24 Midjourney v6 images were called real. An image verdict is a warning, not proof.
+- **Images from new generators.** Even with two detectors, 6 of 24 Midjourney v6 images were called real. An image verdict is a warning, not proof.
 - **Speed on CPU.** A claim check takes about 6 to 15 seconds and highlights for an 80-word article about 10 seconds on a laptop CPU; the first start downloads about 2 GB of models.
 - **Real-world claims.** On Climate-FEVER only 15% of supported claims were recognised as supported. The NLI model needs close entailment, which evidence about real-world claims often does not give.
 - **Telugu verification.** The multilingual NLI model reached 74.2% on Telugu NLI pairs, so Telugu claim labels are less reliable than English ones.

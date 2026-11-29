@@ -4,12 +4,14 @@ import { getHealth } from "../api.js";
 // One shared, polled copy of the backend status, so new models show up without a reload.
 let cache = null;
 let timer = null;
+let fast = null; // the 2 s follow-up while models load; only one at a time
 const listeners = new Set();
 
 async function refresh() {
   try {
     cache = { ok: true, data: await getHealth() };
-    if (cache.data?.warmup?.running) setTimeout(refresh, 2000); // models loading: follow it closely
+    clearTimeout(fast);
+    fast = cache.data?.warmup?.running && listeners.size ? setTimeout(refresh, 2000) : null; // models loading: follow closely
   } catch {
     cache = { ok: false, data: null };
   }

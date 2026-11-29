@@ -17,6 +17,7 @@ If the LLM call fails for any reason, claim_verifier falls back to the NLI pipel
 """
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -28,7 +29,7 @@ import requests
 from ..config import get_settings
 from .common import Lazy, get_device, hf_path, logger
 from .evidence import _corpus_files, _read_corpus, search_fact_checks
-from .live_sources import SearchFailed, _news, _web, _wikipedia, _wikipedia_titles, keywords
+from .live_sources import _news, _web, _wikipedia, _wikipedia_titles, keywords
 
 LABELS = {"SUPPORTED": "Support", "REFUTED": "Contradiction", "NOT_ENOUGH_EVIDENCE": "Unknown"}
 EVIDENCE_PER_CLAIM = 10
@@ -45,6 +46,7 @@ class Embedder:
 
         self.model = SentenceTransformer(hf_path(get_settings().llm_embed_model), device=str(get_device()))
         self.cache: dict[str, object] = {}  # passage embeddings (the corpus is encoded only once)
+        self.lock = threading.Lock()  # requests run in parallel worker threads
 
     def queries(self, texts: list[str]):
         return self.model.encode([f"query: {t}" for t in texts], normalize_embeddings=True, show_progress_bar=False)
@@ -52,14 +54,18 @@ class Embedder:
     def passages(self, texts: list[str]):
         import numpy as np
 
-        new = [t for t in dict.fromkeys(texts) if t not in self.cache]
+        with self.lock:
+            known = {t: self.cache[t] for t in dict.fromkeys(texts) if t in self.cache}
+        new = [t for t in dict.fromkeys(texts) if t not in known]
         if new:
             emb = self.model.encode([f"passage: {t}" for t in new], batch_size=32, normalize_embeddings=True,
                                     show_progress_bar=False)
-            if len(self.cache) > 5000:
-                self.cache.clear()
-            self.cache.update(zip(new, emb))
-        return np.stack([self.cache[t] for t in texts])
+            known.update(zip(new, emb))
+            with self.lock:
+                if len(self.cache) > 5000:  # keeps memory bounded; this request already has its vectors
+                    self.cache.clear()
+                self.cache.update(zip(new, emb))
+        return np.stack([known[t] for t in texts])
 
 
 _embedder = Lazy("evidence search model (multilingual-E5-small)", Embedder)

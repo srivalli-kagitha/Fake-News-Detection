@@ -10,11 +10,10 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc}
 \usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
 \newfontfamily\telugufont{NotoSansTelugu-Regular.ttf}[Path=./fonts/, Script=Telugu]
 \usepackage[hidelinks]{hyperref}
 
-% Values that come from the full training run are shown in red until they are filled in.
-\newcommand{\pending}[1]{\textcolor{red}{#1}}
 
 \begin{document}
 
@@ -54,7 +53,7 @@ Most fake news detectors return a single label for a whole article and say nothi
 \end{abstract}
 
 \begin{IEEEkeywords}
-fake news detection, claim verification, retrieval-augmented fact-checking, large language models, natural language inference, explainable AI, Telugu, AI-generated image detection
+fake news detection, claim verification, large language models, explainable AI, Telugu, AI-generated image detection
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -113,7 +112,7 @@ Sentence cases (ours) & Live verification & -- / 41 claims \\
 \end{table}
 
 \subsection{WELFake and its shortcuts}
-Two problems in WELFake had to be fixed before training. The documentation states that label 0 is fake, but inspecting the file shows the opposite: Reuters and New York Times articles carry label 0, and clickbait such as ``BREAKING'' and ``Featured image via'' carries label 1. We therefore use 1 for fake. Second, about 60\% of real articles begin with a Reuters dateline. A model can reach high accuracy by learning that one token. We remove datelines, publisher names, photo credits and ``Follow \dots on Twitter'' lines, drop duplicate and empty rows, and split 80/20 with stratification. Of the training part, 20,000 articles are used, with 10\% kept for validation.
+Two problems in WELFake had to be fixed before training. The documentation states that label 0 is fake, but inspecting the file shows the opposite: Reuters and New York Times articles carry label 0, and clickbait such as ``BREAKING'' and ``Featured image via'' carries label 1. We therefore use 1 for fake. Second, about 60\% of real articles begin with a Reuters dateline. A model can reach high accuracy by learning that one token. We remove datelines, publisher names, photo credits and ``Follow\dots\ on Twitter'' lines, drop duplicate and empty rows, and split 80/20 with stratification. Of the training part, 20,000 articles are used, with 10\% kept for validation.
 
 Even after cleaning, a TF-IDF and logistic regression model reaches 96.2\% accuracy (F1 0.957) on 30,000 articles. Its strongest fake-class features include ``[video]'', ``hillary'' and ``october''; its strongest real-class features include ``said'', ``u.s.'' and ``minister''. The dataset still separates sources partly by style and topic. We report this number next to the transformer results so that readers can judge how much of the remaining gap is language understanding.
 
@@ -382,7 +381,7 @@ This set is small and we wrote it ourselves, and the language model may have see
 
 \subsection{Image detection on recent generators}
 \label{sec:imgres}
-To see how the CIFAKE-trained probe handles current images, we collected 61 images: 24 Midjourney v6 images from two public datasets, 6 CIFAKE fakes and one AI portrait that a user reported, and 30 real photographs (8 Wikipedia lead photos, 16 Flickr30k test photos, 6 CIFAKE reals). Table~\ref{tab:imgens} shows the result. The probe alone gets 41 right and misses 10 of the 24 Midjourney images. The public detector is better on recent images but rejects all six CIFAKE fakes, which are smaller than anything it was trained on. Averaging the two gets 50 of 61 right and every real photograph right, so we use the average. Seven Midjourney images are still called real; the result is useful as a warning, not as proof.
+To see how the CIFAKE-trained probe handles current images, we collected 61 images: 24 Midjourney v6 images from two public datasets, 6 CIFAKE fakes and one AI portrait that a user reported, and 30 real photographs (8 Wikipedia lead photos, 16 Flickr30k test photos, 6 CIFAKE reals). Table~\ref{tab:imgens} shows the result. The probe alone gets 41 right and misses 10 of the 24 Midjourney images. The public detector is better on recent images but rejects all six CIFAKE fakes, which are smaller than anything it was trained on. Averaging the two gets 50 of 61 right and every real photograph right, so we use the average. Six Midjourney images are still called real; the result is useful as a warning, not as proof.
 
 \begin{table}[t]
 \caption{Image detectors on 61 recent and CIFAKE images (correct / total)}
@@ -431,7 +430,7 @@ The language-model verifier removed the main limitation of the first version, a 
 
 The Telugu classifier is trained on translated English news. Its articles are about United States politics, translated into Telugu, so it has not seen the topics, names and phrasing of local Telugu misinformation. A native Telugu dataset with labels that do not follow writing style would be the most useful next step.
 
-CIFAKE images are $32\times32$ CIFAR-style pictures from a single generator. Section~\ref{sec:imgres} shows what that costs on current images and how much a second detector recovers; seven of 24 Midjourney images still pass as real, so the image verdict is a warning rather than proof.
+CIFAKE images are $32\times32$ CIFAR-style pictures from a single generator. Section~\ref{sec:imgres} shows what that costs on current images and how much a second detector recovers; six of 24 Midjourney images still pass as real, so the image verdict is a warning rather than proof.
 
 Finally, the WELFake bias check shows that high accuracy on that dataset does not by itself demonstrate an understanding of truthfulness. This is one reason we added claim verification: its output can be checked against named sources, while a classifier's output can only be trusted or not.
 

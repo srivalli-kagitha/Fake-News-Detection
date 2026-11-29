@@ -221,7 +221,7 @@ Algorithm: LLMVerify(claim, language)
   return label, conf, reason, [P[i] for i in cited]
 ```
 
-The free Groq tier allows 1,000 requests a day and 8,000 tokens a minute; a claim uses two requests. When the limit is reached the backend waits for the time the API asks (up to 20 seconds) and tries again, and if the model still cannot be reached it switches to the NLI verifier of Section 5.6, so a check never fails because of the language model.
+The free Groq tier allows 1,000 requests and 200,000 tokens a day, and 8,000 tokens a minute; a claim uses two requests and about 2,500 tokens, so the token limit is reached first, at about 80 claims a day. When the limit is reached the backend waits for the time the API asks (up to 20 seconds) and tries again, and if the model still cannot be reached it switches to the NLI verifier of Section 5.6, so a check never fails because of the language model.
 
 ## Explainability Methods
 

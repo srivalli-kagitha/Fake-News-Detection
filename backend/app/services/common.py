@@ -60,17 +60,19 @@ class Lazy(Generic[T]):
         self.name = name
         self._factory = factory
         self._value: T | None = None
+        self._done = False  # True once the factory ran, even if it returned None (e.g. spaCy missing)
         self._lock = threading.Lock()
 
     @property
     def loaded(self) -> bool:
-        return self._value is not None
+        return self._done and self._value is not None
 
     def get(self) -> T:
-        if self._value is None:
+        if not self._done:
             with self._lock:
-                if self._value is None:
+                if not self._done:
                     logger.info("Loading %s ...", self.name)
                     self._value = self._factory()
+                    self._done = True
                     logger.info("%s ready.", self.name)
         return self._value

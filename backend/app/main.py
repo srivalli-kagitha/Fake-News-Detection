@@ -36,6 +36,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Unexpected errors are turned into a JSON 500 here, inside the CORS middleware added below, so the
+# browser can read the response (an app-level Exception handler runs outside CORS and shows "Network Error").
+@app.middleware("http")
+async def unexpected_errors(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "Something went wrong on the server. The backend window shows the details."})
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -48,12 +59,6 @@ app.add_middleware(
 @app.exception_handler(ModelNotReadyError)
 async def model_not_ready_handler(_: Request, exc: ModelNotReadyError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
-
-
-@app.exception_handler(Exception)
-async def unexpected_error_handler(_: Request, exc: Exception):
-    logger.exception("Unhandled error")
-    return JSONResponse(status_code=500, content={"detail": f"Internal error: {type(exc).__name__}: {exc}"})
 
 
 for router in (system.router, text.router, image.router, batch.router):

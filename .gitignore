@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 backend/.venv/
+.env
 backend/.env
 backend/truthlens.db
 backend/outputs/*

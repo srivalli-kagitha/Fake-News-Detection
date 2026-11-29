@@ -14,7 +14,7 @@ TABLE: Test results of the text and image classifiers
 
 Precision, recall and F1 are for the positive class (Fake, or AI-generated). The TF-IDF rows come from the bias check, which uses its own 80/20 split of 30,000 English or 10,000 Telugu rows, so they are a reference point rather than a matched comparison.
 
-DeBERTa-v3-large made about 36 mistakes on 12,727 test articles, against about 148 for BERT-base, roughly a quarter as many. Of DeBERTa's errors, about 23 were fake articles it called real and about 12 were real articles it called fake. The model is slightly more likely to miss a fake article than to raise a false alarm, which is the safer direction for a tool that always shows its evidence next to the verdict.
+DeBERTa-v3-large made about 36 mistakes on 12,727 test articles, against about 148 for BERT-base, roughly a quarter as many. Of DeBERTa's errors, about 23 were fake articles it called real and about 12 were real articles it called fake. The model is slightly more likely to miss a fake article than to raise a false alarm. The claim evidence shown next to the verdict is there to catch the fake articles the classifier lets through.
 
 ![Confusion matrix of DeBERTa-v3-large on the English test set](figures/cm_text_en.png){w=9}
 
@@ -71,7 +71,7 @@ TABLE: Image detectors on 61 recent and CIFAKE images (correct / total)
 | Swin-V2 detector [59] | 17 | 30 | 47 |
 | Average of the two (used) | 20 | 30 | 50 |
 
-The CLIP head alone gets 41 right and misses 10 of the 24 Midjourney images. The public detector is better on recent images but calls all six CIFAKE fakes real, because they are far smaller than anything it was trained on. The average gets 50 of 61 right and every real photograph right, so the application uses it. Seven Midjourney images are still called real, so an image verdict is a warning, not proof.
+The CLIP head alone gets 41 right and misses 10 of the 24 Midjourney images. The public detector is better on recent images but calls all six CIFAKE fakes real, because they are far smaller than anything it was trained on. The average gets 50 of 61 right and every real photograph right, so the application uses it. Six Midjourney images are still called real, so an image verdict is a warning, not proof.
 
 ## Claim Verification
 
@@ -228,7 +228,7 @@ The results support three conclusions and set two warnings.
 
 **Live evidence and a language model fixed the coverage problem.** With only the 40-passage corpus, most claims in an arbitrary article were Unknown. With live search and the language-model verifier, all 41 test sentences were decided correctly, each with a source the reader can open, and the check became faster as well.
 
-The first warning concerns dependence on outside services. The language-model verifier needs the internet, a free Groq key and the search engines to respond; the free tier allows about 500 claims a day. When any of these fails, the NLI method takes over, which works but decides fewer claims. A local model in Ollama removes the key and the limit at the cost of speed on a CPU.
+The first warning concerns dependence on outside services. The language-model verifier needs the internet, a free Groq key and the search engines to respond; the free tier allows about 80 claims a day. When any of these fails, the NLI method takes over, which works but decides fewer claims. A local model in Ollama removes the key and the limit at the cost of speed on a CPU.
 
 The second concerns Telugu. The Telugu classifier was trained and tested on translated articles about United States news, and the Telugu NLI model reaches 74.2%. The Telugu results in this chapter are therefore a measure of the method, not a promise about performance on native Telugu misinformation.
 

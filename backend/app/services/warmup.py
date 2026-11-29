@@ -23,7 +23,8 @@ def _steps():
     from .text_classifier import get_text_classifier
 
     return [
-        ("English text model", lambda: (get_text_classifier("en"), _nlp.get())),
+        ("Claim splitter", _nlp.get),
+        ("English text model", lambda: get_text_classifier("en")),
         ("Evidence search model", get_embedder if llm_available() else get_retriever),
         ("Image models", get_image_detector),
         ("Telugu text model", lambda: get_text_classifier("te")),

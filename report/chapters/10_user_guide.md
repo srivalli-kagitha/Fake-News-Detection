@@ -49,7 +49,7 @@ The best claim checks use the gpt-oss-120b language model through Groq's free AP
 3. Open `backend/.env` and set `LLM_PROVIDER=groq` and `GROQ_API_KEY=` followed by the key.
 4. Restart the application. After a text check, the note under the verdict says "Claims checked by an LLM (groq:openai/gpt-oss-120b) against live evidence."
 
-The free tier allows 1,000 requests a day, about 500 claims, and resets every day. To run without a key or a limit, install Ollama from https://ollama.com, run `ollama pull qwen3:4b`, and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:4b`; this keeps everything on the computer but is slower on a CPU. Never share the key or commit `backend/.env` to Git: the file is listed in `.gitignore` for this reason.
+The free tier allows about 80 claims a day (the daily token limit is reached before the 1,000-request limit) and resets every day. To run without a key or a limit, install Ollama from https://ollama.com, run `ollama pull qwen3:4b`, and set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:4b`; this keeps everything on the computer but is slower on a CPU. Never share the key or commit `backend/.env` to Git: the file is listed in `.gitignore` for this reason.
 
 ## Configuration
 

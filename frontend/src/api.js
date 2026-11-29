@@ -25,6 +25,10 @@ export function analyzeImage(file, explain = true) {
   return api.post("/image/analyze", form).then((r) => r.data);
 }
 
+// An image pasted from a web page as a link: the backend downloads it (browsers block most cross-site downloads).
+export const analyzeImageUrl = (url, explain = true) =>
+  api.post("/image/analyze-url", { url, explain }).then((r) => r.data);
+
 export function batchText(file, language, verifyClaims) {
   const form = new FormData();
   form.append("file", file);
