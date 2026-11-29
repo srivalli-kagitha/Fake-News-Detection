@@ -139,10 +139,16 @@ def batch_images(files: list[UploadFile] = File(...)):
                         if info.file_size > MAX_IMAGE_BYTES:
                             images.append((info.filename, "larger than 15 MB"))
                             continue
-                        unzipped += info.file_size
+                        # The header size can lie, so the real bytes are read with a cap and counted too.
+                        with zf.open(info) as entry:
+                            content = entry.read(MAX_IMAGE_BYTES + 1)
+                        if len(content) > MAX_IMAGE_BYTES:
+                            images.append((info.filename, "larger than 15 MB"))
+                            continue
+                        unzipped += len(content)
                         if unzipped > MAX_UNZIPPED_BYTES:
                             raise HTTPException(413, f"The images in {name} add up to more than 1 GB.")
-                        images.append((info.filename, zf.read(info)))
+                        images.append((info.filename, content))
             except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError):
                 raise HTTPException(400, f"{name} is not a valid ZIP file.")
         else:

@@ -76,6 +76,16 @@ def _public_host(host: str, port: int) -> bool:
     return bool(infos) and all(ipaddress.ip_address(info[4][0].split("%")[0]).is_global for info in infos)
 
 
+def _connected_to_public(resp) -> bool:
+    """True if the open connection behind a streamed response goes to a public address."""
+    try:
+        sock = resp.raw._connection.sock
+        ip = sock.getpeername()[0]
+    except (AttributeError, OSError, IndexError, TypeError):
+        return False  # can't tell where it went: refuse rather than guess
+    return ipaddress.ip_address(ip.split("%")[0]).is_global
+
+
 def fetch_image_url(url: str) -> bytes:
     """Download an image that was pasted from a web page, at most 15 MB, public hosts only."""
     for _ in range(4):  # the request plus up to 3 redirects, each one checked again
@@ -90,6 +100,10 @@ def fetch_image_url(url: str) -> bytes:
         except requests.RequestException:
             raise HTTPException(502, "Couldn't download the image from its website.")
         with resp:
+            # The name could resolve to a different address the second time (DNS rebinding),
+            # so the address actually connected to is checked before anything is read.
+            if not _connected_to_public(resp):
+                raise HTTPException(400, "That image link does not point to a public website.")
             if resp.is_redirect:
                 url = urljoin(url, resp.headers.get("location", ""))
                 continue
