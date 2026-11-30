@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react";
 
-// "system" follows the OS setting; "light"/"dark" force it. Saved per browser.
+// White by default; "dark" is a true black theme. Saved per browser.
 const KEY = "truthlens-theme";
 
 function read() {
   try {
-    return localStorage.getItem(KEY) || "system";
+    return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
 function apply(theme) {
   const root = document.documentElement;
-  if (theme === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
+  if (theme === "dark") root.setAttribute("data-theme", "dark");
+  else root.removeAttribute("data-theme");
 }
 
 export function useTheme() {

@@ -48,7 +48,7 @@ export default function ClaimCheck() {
 
   return (
     <div>
-      <PageHeader title="Verify claims">
+      <PageHeader title="Check the claims">
         The article is split into factual claims. Each one is compared with evidence from the knowledge base and
         fact-checks, then marked supported, contradicted or no evidence found.
       </PageHeader>

@@ -180,7 +180,7 @@ export function EmptyReport({ title, points }) {
           ))}
         </div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-paper via-paper/95 to-transparent px-6 pt-16 pb-6">
+      <div className="absolute inset-x-0 bottom-0 border-t border-rule bg-paper px-6 pt-5 pb-6">
         <p className="t-h3">{title}</p>
         <ul className="mt-2 space-y-1.5 text-graphite">
           {points.map((p) => (

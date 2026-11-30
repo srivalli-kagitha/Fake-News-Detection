@@ -12,14 +12,25 @@ const ICONS = {
   history: "M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4",
 };
 
-const LINKS = [
-  { to: "/", label: "Start", icon: "home" },
-  { to: "/text", label: "Check news text", icon: "text" },
-  { to: "/image", label: "Check an image", icon: "image" },
-  { to: "/claims", label: "Verify claims", icon: "claims" },
-  { to: "/batch", label: "Check many at once", icon: "batch" },
-  { to: "/history", label: "History", icon: "history" },
+// Three checks, then the two things you do with many checks.
+const GROUPS = [
+  {
+    label: "Check",
+    links: [
+      { to: "/text", label: "News article", icon: "text" },
+      { to: "/image", label: "Image", icon: "image" },
+      { to: "/claims", label: "Claims only", icon: "claims" },
+    ],
+  },
+  {
+    label: "Records",
+    links: [
+      { to: "/batch", label: "Bulk check", icon: "batch" },
+      { to: "/history", label: "History", icon: "history" },
+    ],
+  },
 ];
+const LINKS = GROUPS.flatMap((g) => g.links);
 
 function Icon({ name }) {
   return (
@@ -52,16 +63,15 @@ function Status({ name, state }) {
 
 export function Logo() {
   return (
-    <NavLink to="/" className="flex items-center gap-2 rounded-md">
-      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-        <rect x=".5" y=".5" width="31" height="31" rx="8" fill="#0A0A0A" stroke="#2a2a2a" />
+    <NavLink to="/text" className="flex items-center gap-2.5 rounded-md">
+      <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="currentColor" />
         <g className="logo-lens">
-          <circle cx="14" cy="14" r="6.5" fill="none" stroke="#fff" strokeWidth="2.4" />
-          <path d="M19 19l5.5 5.5" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="14.5" cy="14.5" r="6" fill="none" stroke="var(--color-paper)" strokeWidth="2.4" />
+          <path d="M19 19l5 5" stroke="var(--color-paper)" strokeWidth="2.6" strokeLinecap="round" />
         </g>
-        <path className="logo-scan" d="M10.8 14.2h6.4" stroke="#3B82F6" strokeWidth="3.2" strokeLinecap="round" />
       </svg>
-      <span className="text-[0.98rem] font-bold tracking-[-0.025em]">TruthLens AI</span>
+      <span className="text-[1.05rem] leading-none font-bold tracking-[-0.02em]">TruthLens AI</span>
     </NavLink>
   );
 }
@@ -71,7 +81,6 @@ function ThemeSwitch() {
   return (
     <div className="segmented w-full" role="group" aria-label="Colour theme">
       {[
-        ["system", "Auto"],
         ["light", "Light"],
         ["dark", "Dark"],
       ].map(([v, label]) => (
@@ -105,18 +114,23 @@ function RailNav() {
       {active && (
         <span className="rail-marker" style={{ transform: `translateY(${active.y}px)`, height: active.h }} aria-hidden="true" />
       )}
-      {LINKS.map((l, i) => (
-        <NavLink
-          key={l.to}
-          to={l.to}
-          end
-          className="rail-link rail-in"
-          style={{ "--i": i }}
-          onMouseEnter={(e) => setHover({ y: e.currentTarget.offsetTop, h: e.currentTarget.offsetHeight })}
-        >
-          <Icon name={l.icon} />
-          <span>{l.label}</span>
-        </NavLink>
+      {GROUPS.map((g) => (
+        <div key={g.label} className="pb-4">
+          <p className="rail-in px-[0.65rem] pb-1.5 text-[0.75rem] text-[var(--rail-muted)]">{g.label}</p>
+          {g.links.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end
+              className="rail-link rail-in"
+              style={{ "--i": LINKS.indexOf(l) }}
+              onMouseEnter={(e) => setHover({ y: e.currentTarget.offsetTop, h: e.currentTarget.offsetHeight })}
+            >
+              <Icon name={l.icon} />
+              <span>{l.label}</span>
+            </NavLink>
+          ))}
+        </div>
       ))}
     </nav>
   );
@@ -137,14 +151,14 @@ export default function Sidebar() {
         </div>
         <RailNav />
         <div className="rail-in mt-auto border-t border-[var(--rail-line)] px-2 pt-4" style={{ "--i": 8 }}>
-          <p className="mb-1 text-[0.6875rem] font-semibold text-[var(--rail-muted)]">Models</p>
+          <p className="mb-1 text-[0.75rem] text-[var(--rail-muted)]">AI models</p>
           <ul>
             <Status name="English text" state={offline ? "offline" : models?.text_en} />
             <Status name="Telugu text" state={offline ? "offline" : models?.text_te} />
             <Status name="Images" state={offline ? "offline" : models?.image} />
             <Status name="Claim checking" state={offline ? "offline" : models ? "pretrained" : undefined} />
           </ul>
-          {offline && <p className="mt-2 text-[0.75rem] text-fake">The backend isn't running. Start the app with start.bat.</p>}
+          {offline && <p className="mt-2 text-[0.75rem] text-fake">The backend isn't running. Start it with python start.py.</p>}
           <div className="mt-4">
             <ThemeSwitch />
           </div>

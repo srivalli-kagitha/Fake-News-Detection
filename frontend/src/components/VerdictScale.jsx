@@ -16,7 +16,7 @@ export default function VerdictScale({ verdict, fakeProbability, confidence, lef
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
           <p className={`t-verdict ${TONE_TEXT[verdict.tone]}`}>{verdict.title}</p>
           <p className="pb-1 text-graphite">
-            <span className="text-[1.35rem] font-semibold text-ink">{pct(confidence)}</span> confident
+            <span className="t-read text-[1.5rem] text-ink">{pct(confidence)}</span> confident
           </p>
         </div>
       </div>
@@ -39,7 +39,7 @@ export default function VerdictScale({ verdict, fakeProbability, confidence, lef
         <div className="t-small mt-1 grid grid-cols-3 text-graphite">
           <span>{leftLabel}</span>
           <span className="text-center">
-            {rightLabel} probability <span className="font-semibold text-ink">{pct(fakeProbability, 1)}</span>
+            {rightLabel} probability <span className="t-read text-ink">{pct(fakeProbability, 1)}</span>
           </span>
           <span className="text-right">{rightLabel}</span>
         </div>

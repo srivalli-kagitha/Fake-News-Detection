@@ -146,7 +146,7 @@ export default function History() {
           <p className="t-h3">Nothing checked yet</p>
           <p className="mt-1 text-graphite">
             Results are saved here automatically.{" "}
-            <Link to="/" className="link">
+            <Link to="/text" className="link">
               Check your first article
             </Link>
             .

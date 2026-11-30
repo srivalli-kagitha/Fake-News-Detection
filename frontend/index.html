@@ -8,15 +8,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Serif+Telugu:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Serif+Telugu:wght@400;600&display=swap"
       rel="stylesheet"
     />
     <title>TruthLens AI</title>
     <script>
-      // Apply the saved colour theme before first paint (no white flash in dark mode).
+      // Apply the saved colour theme before first paint (white by default, black if chosen).
       try {
         var t = localStorage.getItem("truthlens-theme");
-        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        if (t === "dark") document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     </script>
   </head>

@@ -54,7 +54,7 @@ export default function ImageCheck() {
 
   return (
     <div>
-      <PageHeader title="Check an image">
+      <PageHeader title="Is this image real?">
         Find out whether an image is a real photo or was generated or edited by AI, and see which parts of it the model
         looked at.
       </PageHeader>

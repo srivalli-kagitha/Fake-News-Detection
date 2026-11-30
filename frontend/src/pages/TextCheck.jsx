@@ -197,9 +197,9 @@ export default function TextCheck() {
 
   return (
     <div>
-      <PageHeader title="Check news text">
-        English or Telugu. The text model gives a verdict and highlights the words behind it. Claim checking tests each
-        factual statement against evidence.
+      <PageHeader title="Is this news real?">
+        Paste an article or headline in English or Telugu, with its images if it has any. You get a verdict, the words
+        that led to it, and each claim checked against evidence.
       </PageHeader>
 
       <div className="print-full grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

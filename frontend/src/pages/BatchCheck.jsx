@@ -104,7 +104,7 @@ export default function BatchCheck() {
 
   return (
     <div>
-      <PageHeader title="Check many at once">
+      <PageHeader title="Bulk check">
         Upload a spreadsheet of news texts or a set of images. Every item is checked and you can download the results as
         a CSV file.
       </PageHeader>
